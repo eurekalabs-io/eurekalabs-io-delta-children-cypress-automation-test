@@ -77,7 +77,12 @@ module.exports = defineConfig({
 
       on('before:run', () => {
         fs.mkdirSync(reportsDir, { recursive: true });
-        fs.writeFileSync(selectedProductsFile, '[]');
+        // scripts/run-specs.sh runs one process per spec and sets this so the
+        // product list from the previous spec is not wiped.
+        const keepProducts = process.env.CYPRESS_KEEP_SELECTED_PRODUCTS === '1';
+        if (!keepProducts || !fs.existsSync(selectedProductsFile)) {
+          fs.writeFileSync(selectedProductsFile, '[]');
+        }
       });
 
       // Debug dumps for checkout (JSON + console). Used when Complete order
@@ -157,14 +162,11 @@ module.exports = defineConfig({
     requestTimeout: 30000,
     responseTimeout: 30000,
     pageLoadTimeout: 90000,
-    blockHosts: [
-      '*.google-analytics.com',
-      '*.googletagmanager.com',
-      '*.facebook.net',
-      '*.doubleclick.net',
-      '*.hotjar.com',
-      '*.clarity.ms',
-    ]
+    // Do not set `bail`. A failed test must not stop the rest of the run.
+    // Do not use blockHosts patterns that start with "*". Cypress 16 passes
+    // that wildcard to a URL parser and the whole run dies with
+    // "Error: * is not a valid URL" before the next spec starts.
+    // The same hosts are stubbed in cy.stubStorefrontNoise().
   }
 });
 

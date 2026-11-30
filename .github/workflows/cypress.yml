@@ -164,9 +164,9 @@ jobs:
           echo "📋 Checking mochawesome configuration:"
           node -e "const config = require('./cypress.config.js'); console.log('Reporter:', config.e2e?.reporter); console.log('ReportDir:', config.e2e?.reporterOptions?.reportDir);"
           
-          # Ejecutar Cypress directamente para asegurar que use la configuración correcta
-          echo "▶️ Starting Cypress execution..."
-          npx cypress run --browser chrome --config-file cypress.config.js || CYPRESS_EXIT=$?
+          # Un proceso por spec. Si uno falla o Cypress se cierra, el siguiente igual corre.
+          echo "▶️ Starting Cypress execution, one spec at a time..."
+          bash scripts/run-specs.sh || CYPRESS_EXIT=$?
           
           echo "📊 Cypress execution completed with exit code: ${CYPRESS_EXIT:-0}"
           
@@ -201,12 +201,11 @@ jobs:
           # Asegurar que el directorio de reportes existe
           mkdir -p Cypress/reports
           
-          # Ejecutar Cypress con recording
-          npx cypress run \
-            --browser chrome \
-            --config-file cypress.config.js \
+          # Un proceso por spec, también con recording. Sin --parallel: cada spec
+          # corre en esta misma máquina y un fallo no cancela los siguientes.
+          echo "▶️ Starting Cypress execution, one spec at a time..."
+          bash scripts/run-specs.sh \
             --record \
-            --parallel \
             --group "Delta Children Tests" \
             --ci-build-id ${{ github.run_id }} || CYPRESS_EXIT=$?
           
