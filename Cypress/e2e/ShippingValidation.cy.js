@@ -125,10 +125,9 @@ const buyProduct = (order, address, next) => {
   const purchaseFirstInStock = (remaining) => {
     const current = remaining[0];
     if (!current) {
-      cy.step(
-        `Selected product is out of stock — ${order.product}. No different in-stock product was available.`
+      throw new Error(
+        `No in-stock individual product is available for shipping scenario "${order.id}".`
       );
-      return;
     }
 
     openProductPage(current.productPath);
