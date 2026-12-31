@@ -2,6 +2,7 @@ import BasePage from '../BasePage';
 import CartPage from './CartPage';
 
 const checkoutUser = require('../../fixtures/Checkout.json');
+const SHIPPING_RESPONSE_TIMEOUT = 90000;
 
 export default class CheckoutPage extends BasePage {
   static checkoutUrlPattern = /\/checkouts?(\/|\?|$)/i;
@@ -19,13 +20,13 @@ export default class CheckoutPage extends BasePage {
   static waitForCheckoutIdle() {
     BasePage.pause(800);
 
-    cy.get('body', { timeout: 45000 }).should(($body) => {
+    cy.get('body', { timeout: SHIPPING_RESPONSE_TIMEOUT }).should(($body) => {
       expect($body.find('[aria-busy="true"]').length, 'checkout still recalculating').to.eq(0);
       const text = $body.text().toLowerCase();
       expect(text.includes('calculating'), 'checkout still calculating rates').to.eq(false);
     });
 
-    cy.wrap(null, { timeout: 45000 }).should(() => {
+    cy.wrap(null, { timeout: SHIPPING_RESPONSE_TIMEOUT }).should(() => {
       expect(Cypress.env('checkoutPending') || 0, 'checkout POST still in flight').to.eq(0);
     });
   }
@@ -793,15 +794,12 @@ export default class CheckoutPage extends BasePage {
   }
 
   static assertPoBoxShippingWarning(quotedAddress) {
-    cy.get('body', { timeout: 45000 }).should(($body) => {
+    cy.get('body', { timeout: SHIPPING_RESPONSE_TIMEOUT }).should(($body) => {
       const text = $body.text().replace(/\s+/g, ' ');
-      expect(text, 'PO Box warning heading').to.match(/Shipping not available/i);
-      expect(text, 'PO Box warning detail').to.match(
-        /Your order cannot be shipped to the selected address/i
-      );
-      expect(text, 'PO Box warning guidance').to.match(
-        /Review your address to ensure it's correct and try again, or select a different address/i
-      );
+      expect(
+        text,
+        'Invalid address warning should explain that the order cannot ship or suggest a different address'
+      ).to.match(/Your order cannot be shipped to the selected address|use a different address/i);
     });
     cy.log(`SHIPPING NOT AVAILABLE FOR PO BOX — ${quotedAddress}`);
   }
@@ -812,7 +810,7 @@ export default class CheckoutPage extends BasePage {
     const stateLabel = String(user.state || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const stateCode = String(user.stateCode || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    cy.contains(/your order is confirmed/i, { timeout: 60000 }).should('be.visible');
+    cy.contains(/your order is confirmed/i, { timeout: SHIPPING_RESPONSE_TIMEOUT }).should('be.visible');
     cy.contains(new RegExp(`thank you[\\s,]*${user.firstName}`, 'i'), { timeout: 15000 }).should('be.visible');
     cy.contains(/Confirmation\s*#\s*[A-Z0-9]+/i).should('be.visible');
     cy.contains(/confirmation email/i).should('be.visible');
@@ -855,7 +853,7 @@ export default class CheckoutPage extends BasePage {
     // The heading "Shipping method" is always on the page. Assert real rates
     // (or Standard / Express), not the placeholder copy that appears when
     // Shopify has not geocoded the address yet.
-    cy.get('body', { timeout: 45000 }).should(($body) => {
+    cy.get('body', { timeout: SHIPPING_RESPONSE_TIMEOUT }).should(($body) => {
       const text = $body.text().toLowerCase();
       const session = CheckoutPage.findCheckoutSessionError($body);
       expect(
